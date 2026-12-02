@@ -1,0 +1,112 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-02T00:00:00+00:00",
+    "name": "Hermes Agent",
+    "author": "25037200+angwdev@users.noreply.github.com",
+    "description": "Hermes Agent by Nous Research: a self-hosted AI agent with tools, memory, skills, cron and MCP servers. This egg runs its gateway with the OpenAI-compatible API server (/v1/chat/completions) on the primary port, and can connect MMCP as an MCP server. Bind the allocation to a private IP (e.g. 172.18.0.1): the agent has a shell in its container.",
+    "features": null,
+    "docker_images": {
+        "Hermes Agent": "ghcr.io/angwdev/yolks:hermes"
+    },
+    "file_denylist": [],
+    "startup": "hermes gateway run -v --replace --external-supervisor",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"API server listening on\"\r\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\r\n# Hermes is baked into the server image (ghcr.io/angwdev/yolks:hermes); its files are created on first start.\r\nmkdir -p /mnt/server\r\necho \"Nothing to install: config.yaml, .env and SOUL.md are created on the first start.\"\r\n",
+            "container": "ghcr.io/pterodactyl/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "API Server Key",
+            "description": "Bearer token clients (such as MMCP's llm.api-key / OPENAI_API_KEY) must send to the API server. At least 16 characters; generate one with: openssl rand -hex 32",
+            "env_variable": "API_SERVER_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|min:16|max:256",
+            "field_type": "text"
+        },
+        {
+            "name": "Model Provider",
+            "description": "Hermes provider id: openrouter, anthropic, openai-codex, nous, gemini, deepseek, xai, zai, kimi-coding, minimax, huggingface, ollama-cloud, custom, auto... Empty keeps config.yaml.",
+            "env_variable": "HERMES_PROVIDER",
+            "default_value": "openrouter",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:40",
+            "field_type": "text"
+        },
+        {
+            "name": "Model",
+            "description": "Model id for that provider, e.g. an id from openrouter.ai/models. Empty keeps config.yaml.",
+            "env_variable": "HERMES_MODEL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:191",
+            "field_type": "text"
+        },
+        {
+            "name": "Provider Base URL",
+            "description": "Only for custom or self-hosted OpenAI-compatible endpoints (e.g. http://172.18.0.1:11434/v1 for Ollama). Empty keeps config.yaml.",
+            "env_variable": "HERMES_BASE_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Provider API Key",
+            "description": "The provider's API key. Exported as <PROVIDER>_API_KEY (OPENROUTER_API_KEY, DEEPSEEK_API_KEY...); for custom/auto it becomes model.api_key. OAuth providers (nous, openai-codex) need `hermes auth` instead.",
+            "env_variable": "PROVIDER_API_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:512",
+            "field_type": "text"
+        },
+        {
+            "name": "API Model Name",
+            "description": "Model name the API server advertises on /v1/models (MMCP's llm.model).",
+            "env_variable": "API_SERVER_MODEL_NAME",
+            "default_value": "hermes-agent",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "MMCP URL",
+            "description": "Optional. MMCP's MCP endpoint, added to config.yaml as the 'mmcp' MCP server, e.g. http://<minecraft-server-uuid>:8765/mcp (the Minecraft container's name on the Pterodactyl network).",
+            "env_variable": "MMCP_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "MMCP Token",
+            "description": "Optional. An MMCP token (/mmcp newtoken) for that server. Stays in the panel: config.yaml only holds ${MMCP_TOKEN}.",
+            "env_variable": "MMCP_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:256",
+            "field_type": "text"
+        }
+    ]
+}
