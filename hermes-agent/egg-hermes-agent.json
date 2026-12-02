@@ -7,16 +7,16 @@
     "exported_at": "2026-12-02T00:00:00+00:00",
     "name": "Hermes Agent",
     "author": "25037200+angwdev@users.noreply.github.com",
-    "description": "Hermes Agent by Nous Research: a self-hosted AI agent with tools, memory, skills, cron and MCP servers. This egg runs its gateway with the OpenAI-compatible API server (/v1/chat/completions) on the primary port, and can connect MMCP as an MCP server. Bind the allocation to a private IP (e.g. 172.18.0.1): the agent has a shell in its container.",
+    "description": "Hermes Agent by Nous Research: a self-hosted AI agent with tools, memory, skills, cron and MCP servers. Chat with it from the console. Set Gateway to 1 to also run its gateway (messaging platforms, cron, and the OpenAI-compatible API server on the primary port, e.g. for MMCP). Startup variables and Hermes' own settings stay in sync both ways. Files live in .hermes/. Bind the allocation to a private IP (e.g. 172.18.0.1): the agent has a shell in its container.",
     "features": null,
     "docker_images": {
         "Hermes Agent": "ghcr.io/angwdev/yolks:hermes"
     },
     "file_denylist": [],
-    "startup": "hermes gateway run -v --replace --external-supervisor",
+    "startup": "hermes",
     "config": {
         "files": "{}",
-        "startup": "{\r\n    \"done\": \"API server listening on\"\r\n}",
+        "startup": "{\r\n    \"done\": \"Hermes ready\"\r\n}",
         "logs": "{}",
         "stop": "^C"
     },
@@ -29,18 +29,28 @@
     },
     "variables": [
         {
-            "name": "API Server Key",
-            "description": "Bearer token clients (such as MMCP's llm.api-key / OPENAI_API_KEY) must send to the API server. At least 16 characters; generate one with: openssl rand -hex 32",
-            "env_variable": "API_SERVER_KEY",
-            "default_value": "",
+            "name": "Gateway",
+            "description": "1: run Hermes' gateway too (messaging platforms, cron jobs, and the OpenAI-compatible API server on the primary port, which MMCP uses). 0: only console chat.",
+            "env_variable": "HERMES_GATEWAY",
+            "default_value": "0",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|min:16|max:256",
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Console Chat",
+            "description": "1: every line typed in the console is a message to Hermes. Console commands: /new, /stop, /help, !<command> (runs a command in the container, e.g. !hermes doctor). 0: off.",
+            "env_variable": "CONSOLE_CHAT",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
             "field_type": "text"
         },
         {
             "name": "Model Provider",
-            "description": "Hermes provider id: openrouter, anthropic, openai-codex, nous, gemini, deepseek, xai, zai, kimi-coding, minimax, huggingface, ollama-cloud, custom, auto... Empty keeps config.yaml.",
+            "description": "Hermes provider id: openrouter, anthropic, openai-codex, nous, gemini, deepseek, xai, zai, kimi-coding, minimax, huggingface, ollama-cloud, custom, auto... Synced both ways with config.yaml.",
             "env_variable": "HERMES_PROVIDER",
             "default_value": "openrouter",
             "user_viewable": true,
@@ -50,7 +60,7 @@
         },
         {
             "name": "Model",
-            "description": "Model id for that provider, e.g. an id from openrouter.ai/models. Empty keeps config.yaml.",
+            "description": "Model id for that provider, e.g. an id from openrouter.ai/models. Synced both ways with config.yaml.",
             "env_variable": "HERMES_MODEL",
             "default_value": "",
             "user_viewable": true,
@@ -60,7 +70,7 @@
         },
         {
             "name": "Provider Base URL",
-            "description": "Only for custom or self-hosted OpenAI-compatible endpoints (e.g. http://172.18.0.1:11434/v1 for Ollama). Empty keeps config.yaml.",
+            "description": "Only for custom or self-hosted OpenAI-compatible endpoints (e.g. http://172.18.0.1:11434/v1 for Ollama). Synced both ways with config.yaml.",
             "env_variable": "HERMES_BASE_URL",
             "default_value": "",
             "user_viewable": true,
@@ -70,12 +80,22 @@
         },
         {
             "name": "Provider API Key",
-            "description": "The provider's API key. Exported as <PROVIDER>_API_KEY (OPENROUTER_API_KEY, DEEPSEEK_API_KEY...); for custom/auto it becomes model.api_key. OAuth providers (nous, openai-codex) need `hermes auth` instead.",
+            "description": "The provider's API key, kept in .hermes/.env as <PROVIDER>_API_KEY (OPENROUTER_API_KEY, DEEPSEEK_API_KEY...); for custom/auto it is config.yaml model.api_key. Synced both ways. OAuth providers (nous, openai-codex): run !hermes auth add <provider> in the console instead.",
             "env_variable": "PROVIDER_API_KEY",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:512",
+            "field_type": "text"
+        },
+        {
+            "name": "API Server Key",
+            "description": "Bearer token for the gateway's API server (clients such as MMCP send it as OPENAI_API_KEY / llm.api-key). Empty: generated on the first gateway start and synced here. 16+ characters.",
+            "env_variable": "API_SERVER_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:16|max:256",
             "field_type": "text"
         },
         {
@@ -100,12 +120,32 @@
         },
         {
             "name": "MMCP Token",
-            "description": "Optional. An MMCP token (/mmcp newtoken) for that server. Stays in the panel: config.yaml only holds ${MMCP_TOKEN}.",
+            "description": "Optional. An MMCP token (/mmcp newtoken), kept in .hermes/.env; config.yaml refers to it as ${MMCP_TOKEN}.",
             "env_variable": "MMCP_TOKEN",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:256",
+            "field_type": "text"
+        },
+        {
+            "name": "Panel URL",
+            "description": "For syncing Hermes-side changes back to these variables, e.g. https://panel.example.com.",
+            "env_variable": "PANEL_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Panel API Key",
+            "description": "A client API key (Account \u2192 API Credentials) of a user who can edit this server's startup. With it, changes made in Hermes update these variables, and variables changed here reach Hermes without a restart.",
+            "env_variable": "PANEL_API_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
             "field_type": "text"
         }
     ]
